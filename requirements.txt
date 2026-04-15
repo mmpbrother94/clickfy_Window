@@ -1,0 +1,10 @@
+PyQt6==6.7.1
+mss==9.0.1
+assemblyai==0.29.0
+anthropic==0.66.0
+elevenlabs==0.2.67
+python-dotenv==1.0.1
+keyboard==0.13.5
+numpy==1.26.4
+sounddevice==0.4.7
+Pillow==10.2.0
