@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import logging
 import os
 import threading
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger("clickfy.voice")
 
 try:
     from elevenlabs import play
@@ -23,17 +26,22 @@ class ElevenLabsVoice:
 
         self._enabled = bool(api_key and ElevenLabs and play)
         self._client = ElevenLabs(api_key=api_key) if self._enabled else None
+        if not self._enabled:
+            logger.info("ElevenLabs voice disabled (API key missing or library unavailable).")
 
     def speak(self, text: str) -> None:
         if not text.strip() or not self._enabled or self._client is None:
             return
 
-        audio = self._client.generate(
-            text=text,
-            voice=self.voice_id,
-            model=self.model_id,
-        )
-        play(audio)
+        try:
+            audio = self._client.generate(
+                text=text,
+                voice=self.voice_id,
+                model=self.model_id,
+            )
+            play(audio)
+        except Exception as exc:  # pragma: no cover - runtime safety
+            logger.warning("ElevenLabs TTS error: %s", exc)
 
     def speak_async(self, text: str) -> None:
         threading.Thread(target=self.speak, args=(text,), daemon=True).start()

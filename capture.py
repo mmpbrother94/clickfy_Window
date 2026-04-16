@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import base64
 import io
+import logging
 from dataclasses import dataclass
 
 import mss
 from PIL import Image
+
+logger = logging.getLogger("clickfy.capture")
 
 
 @dataclass
