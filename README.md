@@ -1,127 +1,304 @@
-# Clicky for Windows
+<div align="center">
 
-Clicky for Windows is a desktop voice assistant that follows your cursor, listens while you hold a hotkey, looks at your screen, asks Claude for help, and can speak the answer back. It is built as a lightweight PyQt6 overlay for Windows and is designed for quick "what is on my screen?" style interactions.
+# 🖱️ Clickfy for Windows
 
-## What It Does
+**A voice-activated, screen-aware AI assistant that floats near your cursor**
 
-- Records microphone audio while a hotkey is held down
-- Transcribes speech with AssemblyAI
-- Captures the primary monitor and compresses it for model input
-- Sends the transcript and screenshot to Claude
-- Streams back a short teaching-style response
-- Optionally reads the answer aloud with ElevenLabs
-- Moves the mouse cursor if the response includes `[POINT:x,y]` markers
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
+[![Powered by Claude](https://img.shields.io/badge/Powered%20by-Claude%20AI-8b5cf6)](https://www.anthropic.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/mmpbrother94/clickfy_Window/pulls)
 
-## How It Works
+*Hold a hotkey · Speak · Get an instant AI answer with your screen as context*
 
-1. Hold the configured hotkey. By default this is `ctrl+alt`.
-2. Clicky starts recording from the microphone.
-3. Release the hotkey to stop recording.
-4. The app transcribes the audio, captures the current screen, and sends both to Claude.
-5. Claude responds in a concise, friendly style.
-6. Any coordinate markers in the reply are extracted and used to move the cursor.
-7. If ElevenLabs is configured, the spoken part of the answer is played asynchronously.
+</div>
 
-## Project Structure
+---
 
-- `main.py` - PyQt6 overlay, hotkey polling, audio capture, worker orchestration, and cursor movement
-- `ai_client.py` - AssemblyAI transcription and Anthropic streaming client
-- `capture.py` - Primary-monitor screenshot capture and JPEG compression
-- `voice.py` - Optional ElevenLabs text-to-speech playback
-- `.env.example` - Required environment variables and tuning options
-- `requirements.txt` - Python dependencies
+## 📖 Overview
 
-## Requirements
+Clickfy is a lightweight, always-on-top desktop assistant for Windows. It floats as a small translucent bubble near your cursor, waits for you to hold a hotkey, records your voice, analyzes your current screen with Claude AI, and streams the answer back — all in a few seconds.
 
-- Windows
-- Python 3.11 or newer recommended
-- A working microphone
-- API keys for:
-  - Anthropic
-  - AssemblyAI
-  - ElevenLabs for voice output
+No UI clutter. No context switching. Just hold, ask, and release.
 
-If `ELEVENLABS_API_KEY` is missing, the app still runs but voice playback is disabled.
+---
 
-## Setup
+## ✨ Key Features
 
-### 1. Create and activate a virtual environment
+| Feature | Description |
+|---------|-------------|
+| 🎙️ **Push-to-Talk** | Hold a configurable hotkey to record; release to trigger |
+| 👁️ **Screen Awareness** | Captures your primary monitor and sends it to Claude |
+| 🤖 **Claude AI** | Streams a concise, friendly response in real-time |
+| 🔊 **Voice Output** | Reads the answer aloud via ElevenLabs *(optional)* |
+| 🖱️ **Cursor Guidance** | Moves your cursor to relevant screen elements via `[POINT:x,y]` |
+| 🪟 **Minimal Overlay** | Frameless, translucent bubble — stays out of your way |
+| 📍 **Smart Positioning** | Flips away from screen edges so the overlay never gets clipped |
+
+---
+
+## 🏗️ Architecture
+
+```
+clickfy_Window/
+│
+├── main.py          ← PyQt6 overlay + hotkey polling + audio capture
+│                       BuddyWidget (follows cursor, shows state)
+│                       ClickyWorker (QRunnable, runs pipeline in thread pool)
+│
+├── ai_client.py     ← AssemblyAI speech-to-text
+│                       Anthropic Claude streaming response
+│                       [POINT:x,y] extraction / stripping
+│
+├── capture.py       ← mss primary-monitor grab → Pillow resize → JPEG/base64
+│
+└── voice.py         ← ElevenLabs TTS (optional, async thread)
+```
+
+**Request flow:**
+
+```
+Hold hotkey → record mic → release hotkey
+    ↓
+AssemblyAI  →  transcript
+mss + Pillow →  screenshot (JPEG, ≤ 1024 px wide)
+    ↓
+Anthropic Claude (streaming)  →  response text
+    ↓
+[POINT:x,y] → move cursor     ElevenLabs → speak reply
+```
+
+---
+
+## 📋 Prerequisites
+
+| Requirement | Details |
+|-------------|---------|
+| **OS** | Windows 10 or 11 |
+| **Python** | 3.11 or newer |
+| **Hardware** | Working microphone |
+| **Anthropic API key** | [console.anthropic.com](https://console.anthropic.com/) |
+| **AssemblyAI API key** | [assemblyai.com/dashboard](https://www.assemblyai.com/dashboard) |
+| **ElevenLabs API key** | [elevenlabs.io](https://elevenlabs.io/) *(optional — voice disabled if absent)* |
+
+---
+
+## 🚀 Quick Start
+
+### 1 — Clone the repository
+
+```powershell
+git clone https://github.com/mmpbrother94/clickfy_Window.git
+cd clickfy_Window
+```
+
+### 2 — Create and activate a virtual environment
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-### 2. Install dependencies
+> **Note:** If you see a script execution error, allow local scripts once:
+> ```powershell
+> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+> ```
+
+### 3 — Install dependencies
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-### 3. Configure environment variables
+### 4 — Configure environment variables
 
-Copy `.env.example` to `.env`, then fill in your real keys.
+```powershell
+copy .env.example .env
+notepad .env
+```
+
+Fill in your API keys (see [Configuration](#%EF%B8%8F-configuration) below).
+
+### 5 — Run
+
+```powershell
+python main.py
+```
+
+A small bubble appears near your cursor. **Hold `Ctrl+Alt`**, speak your question, then **release** — Clickfy will transcribe, think, and reply.
+
+---
+
+## ⚙️ Configuration
+
+All settings live in your `.env` file. Copy `.env.example` to `.env` and fill in the values.
+
+| Variable | Required | Default | Description |
+|----------|:--------:|---------|-------------|
+| `ANTHROPIC_API_KEY` | ✅ | — | Anthropic API key |
+| `ASSEMBLYAI_API_KEY` | ✅ | — | AssemblyAI API key |
+| `ELEVENLABS_API_KEY` | ❌ | — | ElevenLabs API key (voice disabled if missing) |
+| `CLAUDE_MODEL` | ❌ | `claude-3-5-sonnet-20241022` | Claude model identifier |
+| `ELEVENLABS_VOICE_ID` | ❌ | `Rachel` | ElevenLabs voice name or ID |
+| `ELEVENLABS_MODEL_ID` | ❌ | `eleven_flash_v2_5` | ElevenLabs TTS model |
+| `CLICKY_HOTKEY` | ❌ | `ctrl+alt` | Push-to-talk hotkey (keyboard library syntax) |
+
+**Example `.env`:**
 
 ```env
-ANTHROPIC_API_KEY=your_key_here
-ASSEMBLYAI_API_KEY=your_key_here
-ELEVENLABS_API_KEY=your_key_here
+ANTHROPIC_API_KEY=sk-ant-...
+ASSEMBLYAI_API_KEY=...
+ELEVENLABS_API_KEY=sk_...
+
 CLAUDE_MODEL=claude-3-5-sonnet-20241022
 ELEVENLABS_VOICE_ID=Rachel
 ELEVENLABS_MODEL_ID=eleven_flash_v2_5
 CLICKY_HOTKEY=ctrl+alt
 ```
 
-## Run
+---
 
-```powershell
-python main.py
+## 🎮 Usage
+
+1. **Start** — `python main.py`
+2. **Hold** `Ctrl+Alt` (or your configured hotkey)
+3. **Speak** your question — e.g. *"What does this error mean?"* or *"How do I use this function?"*
+4. **Release** the hotkey
+5. Clickfy will transcribe, capture your screen, ask Claude, and stream the answer
+
+### Overlay States
+
+| State | Face | Meaning |
+|-------|------|---------|
+| Idle | *(hidden)* | Waiting for hotkey |
+| Recording | `o_o` | Mic is active, listening |
+| Thinking | `>_<` | Transcribing / asking Claude |
+| Replying | `^o^` | Streaming response — shows response card |
+| Error | `x_x` | Something went wrong — error shown for 3 s |
+
+When Claude finishes, the response card expands near your cursor for **5 seconds**, then the overlay hides automatically.
+
+---
+
+## 📁 Project Structure
+
+```
+clickfy_Window/
+├── main.py           # Overlay widget, hotkey polling, audio capture, worker orchestration
+├── ai_client.py      # AssemblyAI transcription + Anthropic Claude streaming client
+├── capture.py        # Primary-monitor screenshot capture and JPEG compression
+├── voice.py          # Optional ElevenLabs text-to-speech playback
+├── requirements.txt  # Python dependencies
+├── .env.example      # Environment variable template (copy → .env)
+├── .gitignore        # Ignores .env, .venv, __pycache__, audio artefacts, etc.
+└── LICENSE           # MIT License
 ```
 
-When the app starts, a small always-on-top assistant bubble appears near the cursor. Hold `ctrl+alt`, speak, and release to trigger a response cycle.
+---
 
-## Behavior Notes
+## 🔧 Troubleshooting
 
-- The overlay is frameless, translucent, and designed to stay above other windows.
-- Screen capture currently uses the primary monitor only.
-- Screenshots are resized to a maximum width of `1024px` and compressed to JPEG before being sent to Claude.
-- If the screenshot payload is too large or the image request fails, the app falls back to a text-only Claude request.
-- Voice output runs in a background thread so the UI stays responsive.
+<details>
+<summary><strong>App doesn't start / PyQt6 error</strong></summary>
 
-## Current Limitations
+Ensure your virtual environment is active and all dependencies are installed:
 
-- Windows-specific implementation because cursor control depends on `ctypes.windll.user32`
-- No packaging or installer yet
-- No automated test suite yet
-- Cursor movement depends on the model returning `[POINT:x,y]` markers in the reply
-- Global hotkey handling depends on the `keyboard` library and local system permissions
+```powershell
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+</details>
 
-## Suggested Next Improvements
+<details>
+<summary><strong>Microphone not working</strong></summary>
 
-- Add an installer or packaged executable for easier distribution
-- Add a visible settings panel for API keys, hotkey selection, and voice options
-- Add structured prompt rules for safer and more reliable point extraction
-- Add logging and error surfaces inside the UI instead of printing to the console
-- Add automated tests for parsing, configuration, and fallback behavior
+- Check that your mic is the default Windows input device (Settings → Sound → Input).
+- List available devices:
+  ```powershell
+  python -c "import sounddevice; print(sounddevice.query_devices())"
+  ```
+</details>
 
-## Safe GitHub Publishing
+<details>
+<summary><strong>Hotkey not responding</strong></summary>
 
-Before publishing this project, make sure the repository does **not** include:
+- The `keyboard` library may need Administrator privileges on some systems.
+- Try running your terminal **as Administrator**.
+- Change `CLICKY_HOTKEY` in `.env` to avoid conflicts with other software (e.g. `ctrl+shift+space`).
+</details>
 
-- `.env`
-- `.venv`
-- local cache folders
-- audio artifacts
-- OS-generated files
+<details>
+<summary><strong>PowerShell execution policy error</strong></summary>
 
-The included `.gitignore` handles the common cases for this project.
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+</details>
 
-## Contribution Note
+<details>
+<summary><strong>AssemblyAI transcription returns empty text</strong></summary>
 
-Pushing this project to a repository under your GitHub account can count toward your contribution graph, but GitHub only records contributions under specific conditions such as:
+- Hold the hotkey for at least 1–2 seconds before speaking, and keep speaking until you release.
+- Check your microphone level in Windows Sound settings.
+- Verify your `ASSEMBLYAI_API_KEY` is correct and has remaining quota.
+</details>
 
-- the commit email matches your GitHub account
-- the commit lands on the repository default branch or another counted activity path
-- the repository is visible in a way GitHub counts for your account settings
+<details>
+<summary><strong>ElevenLabs voice not playing</strong></summary>
 
-That means no one can honestly guarantee a "high" contribution score from a single upload. What I can do is make the repository clean, publishable, and ready for meaningful commits on your account.
+- Ensure `ELEVENLABS_API_KEY` is set in `.env`.
+- Verify the `ELEVENLABS_VOICE_ID` exists in your ElevenLabs account.
+- Voice playback is non-blocking — errors are logged to the console but do not interrupt the response display.
+</details>
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] Packaged `.exe` installer for one-click setup
+- [ ] Settings panel for API keys, hotkey, and voice configuration
+- [ ] Multi-monitor support
+- [ ] Conversation history (multi-turn context)
+- [ ] Copy-to-clipboard button on the response card
+- [ ] Structured logging panel inside the UI
+- [ ] Automated test suite (transcription parsing, point extraction, config fallback)
+
+---
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome!
+
+1. Fork the repository
+2. Create your feature branch: `git checkout -b feature/amazing-feature`
+3. Commit your changes: `git commit -m 'Add amazing feature'`
+4. Push to the branch: `git push origin feature/amazing-feature`
+5. Open a Pull Request
+
+Please ensure no API keys or `.env` files are included in your commits.
+
+---
+
+## 🔒 Security & Privacy
+
+- **Never commit your `.env` file** — it is excluded by `.gitignore`.
+- `.env.example` contains only placeholder values.
+- Screen captures and audio are processed **in memory** and sent directly to the respective APIs. The only file written to disk is a temporary WAV recording in your system's temp folder (`%TEMP%\clickfy_last_recording.wav`), which is overwritten on each use.
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for details.
+
+---
+
+<div align="center">
+
+Made with ❤️ &nbsp;|&nbsp; Powered by
+[Claude AI](https://www.anthropic.com) ·
+[AssemblyAI](https://www.assemblyai.com) ·
+[ElevenLabs](https://elevenlabs.io)
+
+</div>

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import re
 from typing import Generator
@@ -8,8 +9,15 @@ import assemblyai as aai
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
+logger = logging.getLogger("clickfy.ai_client")
 
-SYSTEM_PROMPT = "You are Clicky, a helpful teacher buddy. Keep responses concise and friendly."
+SYSTEM_PROMPT = (
+    "You are Clickfy, a helpful screen-aware assistant. "
+    "Keep responses concise and friendly — 2 to 4 sentences. "
+    "When you need to direct the user's attention to a specific element on screen, "
+    "include a [POINT:x,y] marker (pixel coordinates relative to the top-left of "
+    "the screen). Be direct, clear, and actionable."
+)
 MAX_IMAGE_BYTES = 4_500_000
 
 
@@ -82,6 +90,9 @@ class AIClient:
                         yield text
         except Exception:
             if include_image:
+                logger.warning(
+                    "Image request failed; retrying without screenshot.",
+                )
                 with self._anthropic.messages.stream(
                     model=self._claude_model,
                     max_tokens=600,
